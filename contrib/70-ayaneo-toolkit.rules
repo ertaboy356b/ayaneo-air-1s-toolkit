@@ -1,0 +1,6 @@
+# Ayaneo Air 1S Toolkit: allow the wheel group to write the kernel charge_behaviour sysfs attribute.
+# Separate from the upstream Steam LED rule; install persistently under /etc/udev/rules.d.
+# NOTE: this rule covers charge_behaviour only. LED suspend_mode is root-only 0644;
+# optional separate template 70-ayaneo-toolkit-led.rules covers suspend_mode.
+# LED brightness/multi_intensity are already 0666 via the upstream Steam LED rule.
+ACTION=="add|change", SUBSYSTEM=="power_supply", KERNEL=="BAT0", RUN+="/usr/bin/sh -c 'chown root:wheel /sys/class/power_supply/BAT0/charge_behaviour; chmod 0660 /sys/class/power_supply/BAT0/charge_behaviour'"

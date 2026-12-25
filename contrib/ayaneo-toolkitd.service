@@ -1,0 +1,12 @@
+[Unit]
+Description=Ayaneo Air 1S Toolkit background service (LED/charge persistence + charging limit)
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/ayaneo-toolkit daemon --interval 15
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

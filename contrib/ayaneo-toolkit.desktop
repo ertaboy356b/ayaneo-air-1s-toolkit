@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Ayaneo Air 1S Toolkit
+Comment=AYANEO Air 1S status and controls
+Exec=@APP_BIN@
+Terminal=false
+Categories=Utility;System;

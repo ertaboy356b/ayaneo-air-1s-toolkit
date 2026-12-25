@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Ayaneo Air 1S Toolkit
+Comment=AYANEO Air 1S status and controls (tray startup)
+Exec=@APP_BIN@ --minimized
+Terminal=false
+X-GNOME-Autostart-enabled=true
+Hidden=false

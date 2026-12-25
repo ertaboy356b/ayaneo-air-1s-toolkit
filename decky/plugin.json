@@ -1,0 +1,13 @@
+{
+  "name": "Ayaneo Air 1S Toolkit",
+  "author": "Ayaneo Air 1S Toolkit contributors",
+  "flags": ["root"],
+  "api_version": 1,
+  "main": "main.py",
+  "bin": "dist/index.js",
+  "version": "0.1.0",
+  "publish": {
+    "tags": ["utilities", "hardware", "battery", "led"],
+    "description": "Status, joystick-ring LED and charging-limit controls for AYANEO Air 1S over the shared toolkit CLI."
+  }
+}

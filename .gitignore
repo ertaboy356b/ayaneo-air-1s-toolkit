@@ -1,0 +1,15 @@
+bin/
+obj/
+publish/
+.vs/
+.idea/
+*.user
+*.suo
+
+decky/node_modules/
+decky/dist/*.map
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+tmp/

@@ -1,0 +1,3 @@
+# Ayaneo Air 1S Toolkit: allow the wheel group to write LED suspend_mode sysfs attribute.
+# Separate from the upstream Steam LED rule and the charge_behaviour rule; install persistently under /etc/udev/rules.d.
+ACTION=="add|change", SUBSYSTEM=="leds", KERNEL=="ayaneo:rgb:joystick_rings", RUN+="/usr/bin/sh -c 'chown root:wheel /sys/class/leds/ayaneo:rgb:joystick_rings/suspend_mode; chmod 0660 /sys/class/leds/ayaneo:rgb:joystick_rings/suspend_mode'"

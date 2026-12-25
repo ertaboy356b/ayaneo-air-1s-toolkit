@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>AyaneoAir1SToolkit.Core</AssemblyName>
+    <RootNamespace>AyaneoAir1SToolkit.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>AyaneoAir1SToolkit.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

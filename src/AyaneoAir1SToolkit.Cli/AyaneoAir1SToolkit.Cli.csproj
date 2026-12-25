@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ayaneo-toolkit</AssemblyName>
+    <RootNamespace>AyaneoAir1SToolkit.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AyaneoAir1SToolkit.Core/AyaneoAir1SToolkit.Core.csproj" />
+  </ItemGroup>
+</Project>
