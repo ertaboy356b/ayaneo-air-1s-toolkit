@@ -26,7 +26,7 @@ Options:
 
 The suite performs:
 
-1. `dotnet restore`, `dotnet build --no-restore`, and `dotnet test --no-build` — **162 C# tests** covering Core, CLI, App view-model/policies, tray/startup, installer/service scripts, lock hardening, daemon/limit behavior, battery metrics, and daemon probing.
+1. `dotnet restore`, `dotnet build --no-restore`, and `dotnet test --no-build` — **172 C# tests** covering Core, CLI, App view-model/policies, tray/startup/shutdown policy and signal cleanup state, installer/service scripts, lock hardening, daemon/limit behavior, battery metrics, and daemon probing.
 2. Self-contained `linux-x64` publish checks for CLI and App (expected 192 and 218 files) to a temporary directory; verifies apphost executability.
 3. `bash -n` syntax checks for `contrib/*.sh`.
 4. `udevadm verify` on the udev rule templates when available.
@@ -105,6 +105,6 @@ rm -rf /tmp/toolkit-verify
 ## Scope of automated tests
 
 - Core/CLI tests use simulated sysfs trees and temporary state/lock paths; they verify parsing, validation, persistence, locking/timeouts, limit policy transitions, errors, and JSON contracts.
-- App tests cover view-model behavior and sync policy; they do not require a display server.
+- App tests cover view-model behavior, sync policy, tray/startup behavior, and shutdown policy (`TrayWindowControllerTests`, `AppShutdownStateTests`): user close hides to tray, OS/application shutdown close reasons never hide/cancel and trigger shutdown, tray Quit is idempotent, hidden-window shutdown exits, signal/shutdown flags are one-shot, and tray/polling cleanup runs once. They do not require a display server. A published Linux x64 app can also be smoke-tested under Xvfb by sending `SIGTERM`/`SIGINT`/`SIGHUP` and verifying prompt exit with no leftover process.
 - Decky frontend tests cover pure logic, CSS constraints, and source wiring; they are not a Steam GamepadUI visual/integration test. Actual controller focus, on-screen keyboard, slider rendering, and visual layout depend on Steam/Decky runtime behavior and should be checked on the target device when needed.
 - Hardware validation of charge-behaviour effects, lower-SoC hysteresis, AC unplug/replug, privileged `suspend_mode`, and Decky Game Mode/root/XDG ownership is outside the hermetic suite; see [RELEASE_NOTES.md](RELEASE_NOTES.md) and [UNSUPPORTED.md](UNSUPPORTED.md).

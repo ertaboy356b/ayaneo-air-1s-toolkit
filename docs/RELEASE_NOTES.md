@@ -25,6 +25,7 @@ Initial public release of **Ayaneo Air 1S Toolkit** for Linux x64: a standalone 
   - 7-second polling updates only metrics/live daemon state and preserves unsaved form fields.
 - **Desktop app (Avalonia)**
   - Compact 300×500 UI, tray icon with Show/Quit, close-to-tray, normal launch window and `--minimized`/`--tray` tray startup, plus an autostart entry created by the installer.
+  - Prompt shutdown/logout behavior: user window close hides to tray, while OS/application shutdown close reasons and `SIGTERM`/`SIGINT`/`SIGHUP`/`SIGQUIT` exit cleanly without blocking session logout or shutdown (tray/polling cleanup is idempotent, with a fallback exit if the UI dispatcher cannot complete shutdown).
   - Preserves user-entered Min/Max thresholds across validation/backend errors, LED Apply, sleep toggle, manual Bypass, and polling; syncs persisted thresholds on initial load/Refresh and successful Limit Apply.
   - Apply confirmation includes saved thresholds (e.g. `Charge Limit on: upper 85% / lower 75%`).
 - **Decky Loader plugin**
@@ -38,7 +39,7 @@ Initial public release of **Ayaneo Air 1S Toolkit** for Linux x64: a standalone 
 
 ### Tests and verification
 
-- Automated suite: **162 C# tests**, **26 Decky frontend tests**, **16 Decky backend tests**, plus self-contained publish checks, shell syntax checks, udev rule verification when available, and Decky live backend smoke.
+- Automated suite: **172 C# tests**, **26 Decky frontend tests**, **16 Decky backend tests**, plus self-contained publish checks, shell syntax checks, udev rule verification when available, and Decky live backend smoke.
 - Tests use simulated sysfs/state or fake CLI/temp directories by default; the Decky live smoke is read-only unless explicitly run with `--write` (safe hardware smoke with temporary XDG and baseline restore).
 - On-device behavior depends on the kernel/driver and system permissions; see [HARDWARE.md](HARDWARE.md) and [TESTING.md](TESTING.md).
 

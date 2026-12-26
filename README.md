@@ -13,7 +13,7 @@ The project uses one shared C# Core library and CLI as the single implementation
 - **Charging limit with hysteresis daemon** — configurable upper/lower thresholds (defaults 80% / 70%; bounds 1–100%, lower < upper, gap ≥ 5 points), persisted separately in `limit-state.json`. The `ayaneo-toolkitd.service` user daemon enforces on a 15-second tick: at/above upper → managed `inhibit-charge`; at/below lower → managed `auto`; between → hold; AC offline → fail-safe `auto`; errors/malformed state fail safe without crashing. Disabling the limit unlocks manual controls and the daemon restores the persisted manual mode.
 - **Daemon status warning** — read-only lock probe of `/run/ayaneo-toolkit/daemon.lock`; both UIs show `Limit inactive: background service not running` when Charge Limit is ON and the daemon is not running/unknown.
 - **Battery metrics header** — read-only battery percentage, BMS battery power (`power_now` in W), and derived charge rate (`%/h`) in the desktop app and Decky QAM, refreshed every 7 seconds without overwriting unsaved form fields.
-- **Desktop app (Avalonia)** — compact 300×500 window, native tray icon with Show/Quit and close-to-tray, optional `--minimized`/`--tray` autostart entry, full-width stacked controls, color wheel + HEX sync, custom Min/Max preservation across errors/actions/polling, concise threshold-inclusive Apply confirmation, and daemon warning.
+- **Desktop app (Avalonia)** — compact 300×500 window, native tray icon with Show/Quit and close-to-tray, optional `--minimized`/`--tray` autostart entry, prompt exit on OS shutdown/logout and termination signals, full-width stacked controls, color wheel + HEX sync, custom Min/Max preservation across errors/actions/polling, concise threshold-inclusive Apply confirmation, and daemon warning.
 - **Decky Loader plugin** — QAM UI with native `@decky/ui` controls for controller/OSK/slider navigation; full-width stacked layout with HEX-first RGB, visual-only non-focusable color wheel, slider containment, sleep-toggle form preservation, battery metrics card, daemon warning, and live charge/limit/Bypass refresh after the daemon tick. The Python backend is CLI-only (no shell/sysfs writes) and drops privileges to the owner when running as root.
 - **Installer and uninstaller** — hardened `contrib/install-app.sh` with an AYANEO Air 1S DMI guard, preflight checks, staged copy, launcher/desktop/autostart setup, automatic user daemon install/enable when `systemctl --user` is available (or a clear fallback instruction), and state-preserving reinstall. Uninstall restores charge `auto`, LED off, and LED color `0 0 0`, clears state, and removes user files.
 
@@ -53,7 +53,7 @@ bash contrib/install-app.sh publish/cli publish/app
 
 ### Desktop app
 
-Launch **Ayaneo Air 1S Toolkit** from the application menu or run `~/.local/bin/ayaneo-air1s-toolkit`. Normal launch opens the main window; `--minimized` / `--tray` starts hidden in the tray when a tray host is available. The window shows the battery metrics header, Charge Limit checkbox and Apply button, Min/Max thresholds, Bypass Charging toggle, LED toggle/brightness/color wheel/HEX field, sleep-mode LED checkbox, and Refresh. Closing the window hides it to the tray; use the tray menu to Show or Quit.
+Launch **Ayaneo Air 1S Toolkit** from the application menu or run `~/.local/bin/ayaneo-air1s-toolkit`. Normal launch opens the main window; `--minimized` / `--tray` starts hidden in the tray when a tray host is available. The window shows the battery metrics header, Charge Limit checkbox and Apply button, Min/Max thresholds, Bypass Charging toggle, LED toggle/brightness/color wheel/HEX field, sleep-mode LED checkbox, and Refresh. Closing the window hides it to the tray; use the tray menu to Show or Quit. OS shutdown/logout requests and termination signals (`SIGTERM`/`SIGINT`/`SIGHUP`/`SIGQUIT`) are allowed to exit promptly instead of being blocked by close-to-tray behavior.
 
 ### CLI
 
@@ -117,6 +117,18 @@ npm run build   # keep committed dist/index.js in sync
 - `decky/` — Decky Loader plugin: `main.py`, `src/` TypeScript/React sources and pure logic modules, committed `dist/index.js`, `tests/`, `plugin.json`, `package.json`.
 - `contrib/` — install/uninstall scripts, desktop/autostart entries, systemd user unit, udev/tmpfiles templates, and `test-all.sh`.
 - `docs/` — installation, architecture, hardware interfaces, testing, release notes, and scope/non-goals.
+
+## Uninstall
+
+From a source checkout, run the bundled uninstaller as your normal user:
+
+```bash
+bash contrib/uninstall-app.sh
+```
+
+This stops/removes the user service, restores charge `auto`, turns the LED off, resets LED color to `0 0 0`, clears persisted state, and removes the launchers, desktop/autostart entries, installed app/CLI directories, and an empty config directory. Remove the Decky plugin folder separately through Decky. Use `bash contrib/uninstall-user-service.sh` to remove only the background service. System `/etc/udev/rules.d/70-ayaneo-toolkit*.rules`, `/etc/tmpfiles.d/70-ayaneo-toolkit.conf`, and `/run/ayaneo-toolkit` locks are left in place; remove them manually with `sudo` if desired. Uninstall does not reset LED `suspend_mode` (restore `oem` before removing the optional LED rule if needed).
+
+For the binary release (`install.sh` package without `contrib/`), follow the manual uninstall steps in `README.txt`: disable/remove the user service, run the CLI restore commands (`limit disable`/`clear`, `charge set auto`, `led set --off`, `led set --color "0 0 0"`, optional `led set --suspend-mode oem`, `charge clear`, `led clear`) while the CLI and udev rules still exist, then remove `~/.local/lib/ayaneo-toolkit`, `~/.local/lib/ayaneo-air1s-toolkit`, the launcher/desktop/autostart entries, user data, and root-owned plugin/udev/tmpfiles/lock files as appropriate. See [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Safety and limitations
 

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -33,9 +34,83 @@ public sealed class App : Application
             var launch = LaunchOptions;
             var window = new MainWindow();
             TrayIcon? trayIcon = null;
+            List<PosixSignalRegistration>? signalRegistrations = null;
+            var shutdownState = new AppShutdownState();
+
+            void CleanupOnce()
+            {
+                shutdownState.TryCleanup(() =>
+                {
+                    window.StopMetricsPolling();
+                    trayIcon?.Dispose();
+                    trayIcon = null;
+                });
+            }
+
+            void TryShutdownLifetime()
+            {
+                try
+                {
+                    if (desktop.ShutdownMode == ShutdownMode.OnExplicitShutdown)
+                        desktop.ShutdownMode = ShutdownMode.OnLastWindowClose;
+                }
+                catch
+                {
+                    // The lifetime may already be shutting down.
+                }
+                try
+                {
+                    desktop.Shutdown();
+                }
+                catch
+                {
+                    // The lifetime may already have completed shutdown.
+                }
+            }
+
+            void ArmFallbackExit()
+            {
+                // Last-resort exit if the UI thread cannot complete shutdown promptly
+                // (for example during desktop session logout or a stuck dispatcher).
+                _ = new System.Threading.Timer(
+                    _ => Environment.Exit(0),
+                    null,
+                    TimeSpan.FromMilliseconds(1500),
+                    Timeout.InfiniteTimeSpan);
+            }
+
+            void RequestShutdown(bool allowFallback)
+            {
+                if (!shutdownState.RequestShutdown())
+                    return;
+                if (allowFallback)
+                    ArmFallbackExit();
+                if (Dispatcher.UIThread.CheckAccess())
+                {
+                    CleanupOnce();
+                    Dispatcher.UIThread.Post(TryShutdownLifetime);
+                }
+                else
+                {
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        CleanupOnce();
+                        TryShutdownLifetime();
+                    });
+                }
+            }
+
+            void HandleSignal(PosixSignalContext context)
+            {
+                context.Cancel = true;
+                RequestShutdown(allowFallback: true);
+            }
+
             var tray = new TrayWindowController(
                 showAndActivate: () =>
                 {
+                    if (shutdownState.IsShutdownRequested)
+                        return;
                     if (desktop.MainWindow is null)
                         desktop.MainWindow = window;
                     if (!window.IsVisible)
@@ -45,15 +120,11 @@ public sealed class App : Application
                     window.Activate();
                 },
                 hide: () => window.Hide(),
-                quit: () =>
-                {
-                    trayIcon?.Dispose();
-                    trayIcon = null;
-                    desktop.Shutdown();
-                });
+                quit: () => RequestShutdown(allowFallback: true));
+
             window.Closing += (_, args) =>
             {
-                if (tray.HandleWindowClosing())
+                if (tray.HandleWindowClosing(args.CloseReason))
                     args.Cancel = true;
             };
             try
@@ -86,15 +157,52 @@ public sealed class App : Application
                 tray.SetTrayAvailable(false);
                 Console.Error.WriteLine($"tray unavailable: {ex.Message}");
             }
+            desktop.ShutdownRequested += (_, args) =>
+            {
+                // Never cancel platform/OS shutdown; clean up and exit promptly.
+                args.Cancel = false;
+                tray.BeginShutdown();
+            };
             desktop.Exit += (_, _) =>
             {
-                window.StopMetricsPolling();
-                trayIcon?.Dispose();
-                trayIcon = null;
+                CleanupOnce();
+                shutdownState.MarkExitHandled();
+                if (signalRegistrations is not null)
+                {
+                    foreach (var registration in signalRegistrations)
+                    {
+                        try
+                        {
+                            registration.Dispose();
+                        }
+                        catch
+                        {
+                        }
+                    }
+                    signalRegistrations = null;
+                }
             };
+            if (!OperatingSystem.IsWindows())
+            {
+                try
+                {
+                    signalRegistrations = new List<PosixSignalRegistration>
+                    {
+                        PosixSignalRegistration.Create(PosixSignal.SIGTERM, HandleSignal),
+                        PosixSignalRegistration.Create(PosixSignal.SIGINT, HandleSignal),
+                        PosixSignalRegistration.Create(PosixSignal.SIGHUP, HandleSignal),
+                        PosixSignalRegistration.Create(PosixSignal.SIGQUIT, HandleSignal),
+                    };
+                }
+                catch (Exception ex) when (ex is PlatformNotSupportedException or IOException)
+                {
+                    Console.Error.WriteLine($"signal handlers unavailable: {ex.Message}");
+                }
+            }
             if (tray.TrayAvailable)
             {
                 // Tray exists: keep the process alive while the window is hidden/not yet shown.
+                // Shutdown paths explicitly call desktop.Shutdown and never cancel Closing.
                 desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             }
             if (launch.ShouldShowMainWindow(tray.TrayAvailable))

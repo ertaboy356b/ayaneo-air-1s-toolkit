@@ -126,7 +126,7 @@ This removes the launchers, desktop/autostart entries, and installed app/CLI dir
 Notes:
 
 - System-managed `/etc/udev/rules.d/70-ayaneo-toolkit*.rules`, `/etc/tmpfiles.d/70-ayaneo-toolkit.conf`, and `/run/ayaneo-toolkit` locks are left in place by the uninstaller; remove them manually with `sudo` if desired.
-- Uninstall does not reset LED `suspend_mode`; set it back to `oem` before uninstalling if needed, or restore it with an allowed LED command/rule.
+- Uninstall does not reset LED `suspend_mode`; set it back to `oem` before uninstalling if needed, or restore it with `ayaneo-toolkit led set --suspend-mode oem` while the optional LED rule is still present.
 
 ## Safety notes
 
